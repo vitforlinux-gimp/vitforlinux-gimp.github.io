@@ -58,6 +58,39 @@
       --code-bg: #ece2bf;
       --accent-soft: rgba(184, 81, 30, 0.14);
     }
+    
+[data-theme="weenet"] {
+  /* Colori come il tema light */
+  --bg: #ffffff;
+  --fg: #000000;
+  --fg-muted: #6b6b78;
+  --border: #e6e6ea;
+  --surface: #f6f6f8;
+  --surface-2: #ececf0;
+  --code-bg: #f3f3f5;
+  --accent-soft: rgba(0, 102, 255, 0.1);
+
+  /* Font del tema */
+  --font-display: "Lucymar Sans Medium", sans-serif;
+  --font-body: "Lucymar Sans", sans-serif;
+}
+
+/* Titoli Weenet */
+html[data-theme="weenet"] h1,
+html[data-theme="weenet"] h2,
+html[data-theme="weenet"] h3,
+html[data-theme="weenet"] h4 {
+  color: #3465A4;
+  font-family: "Lucymar Sans Medium", sans-serif;
+  font-weight: 500;
+}
+
+/* Testo Weenet */
+html[data-theme="weenet"] body {
+  color: #000000;
+  font-family: "Lucymar Sans", sans-serif;
+}
+
 
     [data-palette="default"] { --accent: #0066ff; --accent-soft: rgba(0, 102, 255, 0.12); }
     [data-palette="mono"] { --accent: var(--fg); --accent-soft: rgba(128, 128, 128, 0.18); }
@@ -886,8 +919,13 @@ console.log(message);<\/pre>
           <span class="tb-icon">⇆<\/span><span class="tb-label">Doc<\/span>
         <\/button>
 	<div class="tb-sep"><\/div>
-        <button class="tb-btn tb-icon-btn" data-action="cycle-theme" title="Cycle theme">☀<\/button>
-        <button class="tb-btn tb-icon-btn" data-action="cycle-palette" title="Cycle palette">◐<\/button>
+<button class="tb-btn" data-action="cycle-theme" title="Change theme">
+  <span class="tb-icon">☀<\/span>
+<\/button>
+
+<button class="tb-btn" data-action="cycle-palette" title="Change palette">
+  <span class="tb-icon">◐<\/span>
+<\/button>
         <div class="tb-sep"><\/div>
 	<button class="tb-btn" data-action="slide-bg-color" title="Background color for current slide">
 	<svg width="16" height="16" viewBox="0 0 16 16">
@@ -963,6 +1001,34 @@ tb.addEventListener('mousedown', (e) => {
         modeBtn.querySelector('.tb-label').textContent = state.mode === 'slides' ? 'Slides' : 'Doc';
       }
     }
+function updateThemePaletteLabels() {
+  const themeNames = {
+    light: 'Light',
+    dark: 'Dark',
+    sepia: 'Sepia',
+    weenet: 'Weenet'
+  };
+
+  const paletteNames = {
+    default: 'Default',
+    mono: 'Mono',
+    warm: 'Warm',
+    green: 'Green'
+  };
+
+  const themeBtn = $('[data-action="cycle-theme"]');
+  const paletteBtn = $('[data-action="cycle-palette"]');
+
+  if (themeBtn) {
+    const name = themeNames[state.theme] || state.theme;
+    themeBtn.title = `Tema: ${name} — click for change`;
+  }
+
+  if (paletteBtn) {
+    const name = paletteNames[state.palette] || state.palette;
+    paletteBtn.title = `Palette: ${name} — click for chage`;
+  }
+}
 
 function buildTextToolbar() {
   const tb = document.createElement('div');
@@ -979,11 +1045,11 @@ function buildTextToolbar() {
       title="Inline Code" aria-label="Inline Code">&lt;/&gt;<\/button>
 
     <div class="tb-sep"><\/div>
-    <button class="tb-btn tb-icon-btn" data-action="text-color" title="Text color" aria-label="Colore del testo">
+    <button class="tb-btn tb-icon-btn" data-action="text-color" title="Text color" aria-label="Text color">
    <span style="font-weight:700; border-bottom:3px solid currentColor">A<\/span>
    <\/button>
 
-<button class="tb-btn tb-icon-btn" data-action="text-highlight" title="Text background" aria-label="Sfondo del testo">
+<button class="tb-btn tb-icon-btn" data-action="text-highlight" title="Text background" aria-label="Text background">
   <span style="padding:0 3px; background:#ffeb3b">A<\/span>
 <\/button>
 
@@ -1386,16 +1452,38 @@ function removeSlideBackgroundImage() {
 }
 
     /* === THEME === */
-    const THEMES = ['light', 'dark', 'sepia'];
+    const THEMES = ['light', 'dark', 'sepia','weenet'];
     const PALETTES = ['default', 'mono', 'warm', 'green'];
+    
+    function syncWeenetFont() {
+  let link = document.getElementById('weenet-font');
+
+  if (state.theme === 'weenet') {
+    if (!link) {
+      link = document.createElement('link');
+      link.id = 'weenet-font';
+      link.rel = 'stylesheet';
+      link.media = 'screen';
+      link.href = 'https://fontlibrary.org/face/lucymar-sans';
+      link.type = 'text/css';
+      document.head.appendChild(link);
+    }
+  } else {
+    link?.remove();
+  }
+}
+
     function setTheme(t) {
       state.theme = t;
       document.documentElement.dataset.theme = t;
+	syncWeenetFont();
+	updateThemePaletteLabels();
       markDirty();
     }
     function setPalette(p) {
       state.palette = p;
       document.documentElement.dataset.palette = p;
+      updateThemePaletteLabels();
       markDirty();
     }
     function cycleTheme() { setTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); }
@@ -1991,10 +2079,12 @@ function removeInlineColors(editable, range) {
 
     /* === INIT === */
     function init() {
+    syncWeenetFont();
       document.body.appendChild(buildToolbar());
 	document.body.appendChild(buildTextToolbar());
       setEditMode(true);
       updateToolbarLabels();
+      updateThemePaletteLabels();
       bindImageSwap();
       bindContentMutations();
       bindSlideScroll();
